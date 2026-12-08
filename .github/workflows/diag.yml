@@ -1,0 +1,44 @@
+name: Diag 12989
+
+on:
+  pull_request:
+
+defaults:
+  run:
+    working-directory: packages/typeorm
+
+jobs:
+  mssql:
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: "mcr.microsoft.com/mssql/server:2025-latest"
+        ports:
+          - "1433:1433"
+        env:
+          SA_PASSWORD: Admin12345
+          ACCEPT_EULA: Y
+          MSSQL_PID: Express
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-node
+        with:
+          node-version: 22
+      - run: pnpm run compile
+      - run: jq 'map(select(.type == "mssql") | .logging = ["schema", "query", "error"])' ormconfig.sample.json > ormconfig.json
+      - run: pnpm exec mocha --grep "named unique columns"
+
+  oracle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker compose up oracle --detach
+        working-directory: ${{ github.workspace }}
+      - uses: ./.github/actions/setup-node
+        with:
+          node-version: 22
+      - run: pnpm run compile
+      - run: jq 'map(select(.type == "oracle") | .logging = ["schema", "query", "error"])' ormconfig.sample.json > ormconfig.json
+      - run: docker compose up oracle --no-recreate --wait
+        working-directory: ${{ github.workspace }}
+      - run: pnpm exec mocha --grep "named unique columns"
