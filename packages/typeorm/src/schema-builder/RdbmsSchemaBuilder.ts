@@ -358,6 +358,16 @@ export class RdbmsSchemaBuilder implements SchemaBuilder {
                 renamed.tableColumn,
                 renamedColumn,
             )
+            console.log(
+                `[diag-12989] after rename ${JSON.stringify({
+                    table: table.name,
+                    columns: table.columns,
+                    uniques: table.uniques.map((unique) => ({
+                        name: unique.name,
+                        columnNames: unique.columnNames,
+                    })),
+                })}`,
+            )
         }
     }
 
@@ -1026,6 +1036,47 @@ export class RdbmsSchemaBuilder implements SchemaBuilder {
                 table.columns,
                 metadata.columns,
             )
+            for (const changedColumn of changedColumns) {
+                console.log(
+                    `[diag-12989] changed ${JSON.stringify({
+                        table: table.name,
+                        column: changedColumn.databaseName,
+                        tableColumn: table.columns.find(
+                            (column) =>
+                                column.name === changedColumn.databaseName,
+                        ),
+                        metadata: {
+                            type: this.dataSource.driver.normalizeType(
+                                changedColumn,
+                            ),
+                            length: changedColumn.length,
+                            precision: changedColumn.precision,
+                            scale: changedColumn.scale,
+                            isNullable: changedColumn.isNullable,
+                            isUnique:
+                                this.dataSource.driver.normalizeIsUnique(
+                                    changedColumn,
+                                ),
+                            isPrimary: changedColumn.isPrimary,
+                            isGenerated: changedColumn.isGenerated,
+                            generatedType: changedColumn.generatedType,
+                            asExpression: changedColumn.asExpression,
+                            default:
+                                this.dataSource.driver.normalizeDefault(
+                                    changedColumn,
+                                ),
+                        },
+                        newTableColumn: TableUtils.createTableColumnOptions(
+                            changedColumn,
+                            this.dataSource.driver,
+                        ),
+                        uniques: table.uniques.map((unique) => ({
+                            name: unique.name,
+                            columnNames: unique.columnNames,
+                        })),
+                    })}`,
+                )
+            }
             if (changedColumns.length === 0) continue
 
             // drop all foreign keys that point to this column
